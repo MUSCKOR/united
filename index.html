@@ -19,11 +19,11 @@
   html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
   iframe.on{opacity:1}
-  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;text-align:center;transition:opacity .35s}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:22px;padding:24px;text-align:center;transition:opacity .35s}
   .splash.off{opacity:0;pointer-events:none}
-  .splash img{width:76px;height:76px;border-radius:50%;animation:b 1.6s ease-in-out infinite}
-  .splash b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.18em}
-  .splash small{color:#98989d;font-size:13px}
+  .splash img{width:clamp(132px,36vw,184px);height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px;animation:b 1.6s ease-in-out infinite}
+  .splash b{font:800 clamp(30px,8vw,38px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.18em}
+  .splash small{color:#98989d;font-size:15px;margin-top:-6px}
   .help{margin-top:8px;font-size:14px;color:#98989d;opacity:0;transition:opacity .4s}
   .help.on{opacity:1}
   .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -33,7 +33,7 @@
 </head>
 <body>
 <div class="splash" id="splash" role="status">
-  <img src="https://musc.kr/assets/apple-touch-icon.png" alt="">
+  <img src="https://musc.kr/assets/logo-red.webp" alt="" width="184" height="184">
   <b>UNITED</b>
   <small>공식 서포터즈 회원 앱</small>
   <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="#">바로 열기</a></p>
