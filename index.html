@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNITED · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
+<meta name="description" content="단체관람 신청 · 내 티켓 확인 · 모바일 멤버십 카드">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://united.musc.kr/">
+<meta property="og:site_name" content="UNITED">
+<meta property="og:title" content="UNITED · 공식 서포터즈 회원 앱">
+<meta property="og:description" content="단체관람 신청 · 내 티켓 확인 · 모바일 멤버십 카드">
+<meta property="og:image" content="https://musc.kr/assets/og.jpg">
+<meta name="theme-color" content="#1B1B1F">
+<link rel="icon" type="image/png" href="https://musc.kr/assets/favicon.png">
+<link rel="apple-touch-icon" href="https://musc.kr/assets/apple-touch-icon.png">
+<style>
+  /* UNITED 회원 앱(구글 Apps Script)을 united.musc.kr 주소로 보여 주는 껍데기 페이지 */
+  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
+  iframe.on{opacity:1}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;text-align:center;transition:opacity .35s}
+  .splash.off{opacity:0;pointer-events:none}
+  .splash img{width:76px;height:76px;border-radius:50%;animation:b 1.6s ease-in-out infinite}
+  .splash b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.18em}
+  .splash small{color:#98989d;font-size:13px}
+  .help{margin-top:8px;font-size:14px;color:#98989d;opacity:0;transition:opacity .4s}
+  .help.on{opacity:1}
+  .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  @keyframes b{50%{transform:scale(.94);opacity:.8}}
+  @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash" role="status">
+  <img src="https://musc.kr/assets/apple-touch-icon.png" alt="">
+  <b>UNITED</b>
+  <small>공식 서포터즈 회원 앱</small>
+  <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="#">바로 열기</a></p>
+</div>
+<iframe id="app" title="UNITED" allow="clipboard-write; camera"></iframe>
+<noscript><p style="text-align:center;padding:40px 20px">자바스크립트를 켜 주세요.</p></noscript>
+<script>
+  // 앱 주소가 바뀌면 이 한 줄만 바꾸면 돼요.
+  var EXEC = 'https://script.google.com/macros/s/AKfycbz3JVUXkMdY5EzZX6WJ2Spi3DbJwO8EmpYUvwDtk2OZrxqdCjWuDGp3buAinwcyZnE/exec';
+  // united.musc.kr/?tab=membership → 멤버십 탭으로 바로 열림. /membership, /matchday 도 같은 뜻.
+  var q = location.search || '';
+  var path = location.pathname.replace(/\/+$/, '').split('/').pop();
+  if (!q && (path === 'membership' || path === 'matchday')) q = '?tab=' + path;
+  if (!q && /^#membership/.test(location.hash)) q = '?tab=membership';
+  var app = document.getElementById('app'), splash = document.getElementById('splash');
+  document.getElementById('direct').href = EXEC + q;
+  app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
+  setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
+  app.src = EXEC + q;
+</script>
+</body>
+</html>
