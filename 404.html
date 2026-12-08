@@ -14,29 +14,55 @@
 <meta name="theme-color" content="#1B1B1F">
 <link rel="icon" type="image/png" href="https://musc.kr/assets/favicon.png">
 <link rel="apple-touch-icon" href="https://musc.kr/assets/apple-touch-icon.png">
+<!-- UNITED 앱 안의 첫 화면(인트로)과 같은 글꼴 -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=block">
+<link rel="preload" as="image" href="https://musc.kr/assets/logo-red.webp">
 <style>
-  /* UNITED 회원 앱(구글 Apps Script)을 united.musc.kr 주소로 보여 주는 껍데기 페이지 */
-  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+  /* UNITED 회원 앱(구글 Apps Script)을 united.musc.kr 주소로 보여 주는 껍데기 페이지.
+     첫 화면은 앱 안의 인트로(shed/Index.html #intro)와 크기 · 위치 · 글꼴이 똑같아서, 앱이 열리며 겹쳐도 화면이 튀지 않아요.
+     인트로 모양을 바꾸면 여기 .splash 도 같이 바꿔 주세요. */
+  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
   iframe.on{opacity:1}
-  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;text-align:center;transition:opacity .35s}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:0;padding:24px;text-align:center;overflow:hidden;background:#1B1B1F;transition:opacity .35s}
   .splash.off{opacity:0;pointer-events:none}
-  .splash img{width:76px;height:76px;border-radius:50%;animation:b 1.6s ease-in-out infinite}
-  .splash b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.18em}
-  .splash small{color:#98989d;font-size:13px}
-  .help{margin-top:8px;font-size:14px;color:#98989d;opacity:0;transition:opacity .4s}
-  .help.on{opacity:1}
+  .splash::before{content:"";position:absolute;inset:-20%;background:radial-gradient(60% 42% at 50% 40%,rgba(218,41,28,.42),rgba(160,18,10,.16) 45%,transparent 72%);opacity:0;animation:inGlow 1.2s .1s ease-out forwards}
+  .splash::after{content:"";position:absolute;left:50%;top:40%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;
+    background:conic-gradient(from 0deg,transparent 0 40deg,rgba(255,255,255,.05) 55deg,transparent 70deg 160deg,rgba(255,255,255,.04) 175deg,transparent 190deg 280deg,rgba(255,255,255,.05) 295deg,transparent 310deg);
+    animation:inSpin 14s linear infinite;opacity:.9}
+  .splash>*{position:relative;z-index:1}
+  .in-crest{width:clamp(120px,34vw,168px);height:auto;aspect-ratio:1;border-radius:50%;filter:drop-shadow(0 18px 40px rgba(218,41,28,.45));opacity:0;transform:scale(.86)}
+  .in-crest.on{animation:inCrest .9s cubic-bezier(.2,.9,.25,1.2) forwards}
+  .in-word{margin-top:26px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(40px,12vw,56px);line-height:1;letter-spacing:.5em;padding-left:.5em;opacity:0;animation:inWord 1s .25s cubic-bezier(.2,.8,.2,1) forwards}
+  .in-sub{margin-top:12px;font-size:12.5px;font-weight:700;letter-spacing:.22em;color:rgba(255,255,255,.62);opacity:0;animation:inUp .7s .55s ease-out forwards}
+  .in-bar{margin-top:34px;width:min(200px,52vw);height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;animation:inUp .5s .7s ease-out forwards}
+  .in-bar i{display:block;height:100%;width:38%;border-radius:3px;background:linear-gradient(90deg,transparent,#FF3B2F 30%,#FFD27A 70%,transparent);animation:inRun 1.25s ease-in-out infinite}
+  .in-msg{margin-top:14px;min-height:1.4em;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.55);opacity:0;animation:inUp .5s .85s ease-out forwards}
+  .in-chant{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:.42em;color:rgba(255,255,255,.28);opacity:0;animation:inUp .6s 1s ease-out forwards}
+  /* 8초가 지나도 안 열리면: 아래쪽에 바로 열기 (가운데 배치는 그대로) */
+  .help{position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));margin:0;font-size:14px;color:rgba(255,255,255,.6);opacity:0;transition:opacity .4s;pointer-events:none}
+  .help.on{opacity:1;pointer-events:auto}
   .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-  @keyframes b{50%{transform:scale(.94);opacity:.8}}
-  @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+  @keyframes inGlow{to{opacity:1}}
+  @keyframes inSpin{to{transform:rotate(360deg)}}
+  @keyframes inCrest{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:scale(1)}}
+  @keyframes inWord{from{opacity:0;letter-spacing:.5em;padding-left:.5em}to{opacity:1;letter-spacing:.2em;padding-left:.2em}}
+  @keyframes inUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes inRun{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+  @media (prefers-reduced-motion:reduce){.splash::after,.in-bar i{animation:none}.in-crest.on,.in-word,.in-sub,.in-bar,.in-msg,.in-chant{animation-duration:.01s;animation-delay:0s}}
 </style>
 </head>
 <body>
-<div class="splash" id="splash" role="status">
-  <img src="https://musc.kr/assets/apple-touch-icon.png" alt="">
-  <b>UNITED</b>
-  <small>공식 서포터즈 회원 앱</small>
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <img class="in-crest" id="crest" src="https://musc.kr/assets/logo-red.webp" alt="" width="168" height="168">
+  <div class="in-word">UNITED</div>
+  <div class="in-sub">대한민국 맨체스터 유나이티드 공식 서포터즈</div>
+  <div class="in-bar" aria-hidden="true"><i></i></div>
+  <div class="in-msg">연결하는 중</div>
   <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="#">바로 열기</a></p>
+  <div class="in-chant" aria-hidden="true">GLORY GLORY MAN UNITED</div>
 </div>
 <iframe id="app" title="UNITED" allow="clipboard-write; camera"></iframe>
 <noscript><p style="text-align:center;padding:40px 20px">자바스크립트를 켜 주세요.</p></noscript>
@@ -48,11 +74,14 @@
   var path = location.pathname.replace(/\/+$/, '').split('/').pop();
   if (!q && (path === 'membership' || path === 'matchday')) q = '?tab=' + path;
   if (!q && /^#membership/.test(location.hash)) q = '?tab=membership';
-  var app = document.getElementById('app'), splash = document.getElementById('splash');
+  var app = document.getElementById('app'), splash = document.getElementById('splash'), crest = document.getElementById('crest');
+  // 로고가 다 받아진 뒤에 커지며 등장 (앱 안 인트로와 같은 움직임)
+  if (crest.complete) crest.classList.add('on'); else crest.onload = crest.onerror = function () { crest.classList.add('on'); };
   document.getElementById('direct').href = EXEC + q;
   app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
   setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
-  app.src = EXEC + q;
+  // shell=1: 앱이 "껍데기에서 열렸다"는 걸 알고, 인트로 등장 효과를 건너뛰어 이 화면과 바로 이어지게 해요.
+  app.src = EXEC + q + (q ? '&' : '?') + 'shell=1';
 </script>
 </body>
 </html>
