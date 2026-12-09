@@ -66,7 +66,15 @@
   if (!q && /^#membership/.test(location.hash)) q = '?tab=membership';
   var app = document.getElementById('app'), splash = document.getElementById('splash');
   document.getElementById('direct').href = EXEC + q;
-  app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
+  // 앱이 글꼴 · 엠블럼까지 다 받은 뒤 보내는 신호(united: 'ready')를 받으면 바꿔요 → 글자가 커지거나 바뀌며 튀지 않아요.
+  // 신호가 없는 예전 앱이면 화면이 열리고 4초 뒤에 그냥 바꿔요.
+  var shown = false, fallback = 0;
+  function show() { if (shown) return; shown = true; clearTimeout(fallback); app.classList.add('on'); splash.classList.add('off'); }
+  window.addEventListener('message', function (e) {
+    if (!(e.origin === 'https://script.google.com' || /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))) return;
+    if (e.data && e.data.united === 'ready') show();
+  });
+  app.addEventListener('load', function () { if (!shown) fallback = setTimeout(show, 4000); });
   setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
   // shell=1: 앱이 "껍데기에서 열렸다"는 걸 알고, 인트로를 움직임 없이 바로 띄워 이 화면과 바로 이어지게 해요.
   app.src = EXEC + q + (q ? '&' : '?') + 'shell=1';
