@@ -70,9 +70,29 @@
   // 신호가 없는 예전 앱이면 화면이 열리고 4초 뒤에 그냥 바꿔요.
   var shown = false, fallback = 0;
   function show() { if (shown) return; shown = true; clearTimeout(fallback); app.classList.add('on'); splash.classList.add('off'); }
+  // 앱이 "이 휴대폰에 기억"하는 값(티켓 확인 이름 · 뒷번호 등)은 여기 united.musc.kr 에 보관해요.
+  // 앱은 다른 주소(구글) 안에서 열려서, 휴대폰 브라우저가 그쪽 저장을 막거나 지우기 때문이에요.
+  var PRE = 'united:', MAXK = 20, MAXV = 2048;
+  function storeAll() {
+    var out = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(PRE + 'shed.') === 0) out[k.slice(PRE.length)] = JSON.parse(localStorage.getItem(k)); } } catch (er) {}
+    return out;
+  }
   window.addEventListener('message', function (e) {
     if (!(e.origin === 'https://script.google.com' || /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))) return;
-    if (e.data && e.data.united === 'ready') show();
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.united === 'ready') show();
+    else if (d.united === 'getStore' && e.source) e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
+    else if (d.united === 'set' && typeof d.key === 'string' && /^shed\.[\w.-]{1,40}$/.test(d.key)) {
+      try {
+        if (d.value === null || d.value === undefined) { localStorage.removeItem(PRE + d.key); return; }
+        var v = JSON.stringify(d.value);
+        if (v.length > MAXV) return;
+        if (!(d.key in storeAll()) && Object.keys(storeAll()).length >= MAXK) return;
+        localStorage.setItem(PRE + d.key, v);
+      } catch (er) {}
+    }
   });
   app.addEventListener('load', function () { if (!shown) fallback = setTimeout(show, 4000); });
   setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
