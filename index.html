@@ -84,7 +84,7 @@
     } catch (er) {}
   }
   var refreshing = null;
-  function fresh() {   // 남은 시간이 5분보다 적으면 새 표로 바꿔요 (동시에 두 번 바꾸지 않게 하나로 묶어요)
+  function freshLocal() {   // 남은 시간이 5분보다 적으면 새 표로 바꿔요 (동시에 두 번 바꾸지 않게 하나로 묶어요)
     var s = getSess(), now = Date.now() / 1000;
     if (!s || !s.access_token) return Promise.resolve(null);
     if ((s.expires_at || 0) - now > 300) return Promise.resolve(s);
@@ -95,17 +95,60 @@
       .then(function (v) { refreshing = null; return v; });
     return refreshing;
   }
+  function fresh() { return ssoReady.then(function () { return sso.on ? ssoTok() : freshLocal(); }); }
+  // ── 한 번 로그인: musc.kr 에서 로그인했으면 여기서도 바로 로그인돼요 (여기서 로그인하면 musc.kr 도 같아요) ──
+  // 로그인은 musc.kr 한 곳(게시판과 같은 자리)에 두고, 이 페이지는 musc.kr/sso 에게서 로그인 표만 받아 써요.
+  // musc.kr/sso 가 대답하지 않는 브라우저에서는 예전처럼 이 페이지가 혼자 로그인을 맡아요.
+  var MUSC = 'https://musc.kr', sso = { on: false, cur: null, wait: [], fresh: false, deciding: false };
+  var ssoF = document.createElement('iframe');
+  ssoF.title = '로그인 연결'; ssoF.tabIndex = -1; ssoF.setAttribute('aria-hidden', 'true');
+  ssoF.setAttribute('sandbox', 'allow-scripts allow-same-origin');   // 이 작은 창은 위 페이지를 옮기거나 새 창을 열 수 없어요
+  ssoF.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+  ssoF.src = MUSC + '/sso';
+  document.body.appendChild(ssoF);
+  var ssoDone, ssoReady = new Promise(function (r) { ssoDone = r; });
+  var ssoTimer = setTimeout(function () { ssoDone(); }, 3000);
+  function ssoSend(m) { try { ssoF.contentWindow.postMessage(m, MUSC); } catch (er) {} }
+  function ssoTok() {
+    var c = sso.cur, now = Date.now() / 1000;
+    if (c && c.expires_at - now > 300) return Promise.resolve(c);
+    return new Promise(function (r) {
+      sso.wait.push(r); ssoSend({ sso: 'get' });
+      setTimeout(function () { r(c && c.expires_at > Date.now() / 1000 ? c : null); }, 8000);
+    });
+  }
+  function ssoDecide(v) {   // musc.kr 의 첫 대답: 어느 쪽 로그인을 쓸지 정해요
+    var own = getSess();
+    if (own && own.refresh_token && (sso.fresh || !v)) { putSess(null); sso.fresh = false; sso.deciding = false; ssoSend({ sso: 'put', s: own }); return; }   // 여기 로그인을 musc.kr 로 옮겨요 (다음 대답에 담겨 와요)
+    if (own && own.access_token) { putSess(null); sbPost('/auth/v1/logout?scope=local', {}, own.access_token).catch(function () {}); }   // musc.kr 로그인을 써요
+    sso.on = true; sso.cur = v; clearTimeout(ssoTimer); ssoDone(); pushAuth();
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== MUSC || e.source !== ssoF.contentWindow) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.sso === 'hello') ssoSend({ sso: 'get' });
+    else if (d.sso === 'tok') {
+      var v = d.token && typeof d.token === 'string' ? { access_token: d.token, expires_at: +d.exp || 0 } : null;
+      if (!sso.on) { if (!sso.deciding) { sso.deciding = true; pkce.then(function () { ssoDecide(v); }); } return; }
+      sso.cur = v;
+      var w = sso.wait; sso.wait = [];
+      w.forEach(function (f) { f(v); });
+      if (!w.length) pushAuth();   // musc.kr 다른 탭에서 로그인 · 로그아웃 → 앱에도 알려요
+    }
+  });
   // 카카오 · 구글에서 돌아왔을 때 (?code=…): 로그인 표로 바꾸고 주소를 원래대로 돌려요
   var authNote = '';
-  var authReady = (function () {
+  var pkce = (function () {
     var u = new URL(location.href), code = u.searchParams.get('code'), err = u.searchParams.get('error_description') || u.searchParams.get('error');
-    if (!code && !err) return fresh();
+    if (!code && !err) return Promise.resolve();
     var saved = null; try { saved = JSON.parse(localStorage.getItem(VKEY) || 'null'); localStorage.removeItem(VKEY); } catch (er) {}
     history.replaceState(null, '', BACK + ((saved && saved.q) || ''));
-    if (err || !saved || !saved.v) { authNote = err ? '로그인하지 못했어요' : ''; return fresh(); }
+    if (err || !saved || !saved.v) { authNote = err ? '로그인하지 못했어요' : ''; return Promise.resolve(); }
     return sbPost('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: saved.v })
-      .then(function (s) { putSess(s); return getSess(); }, function () { authNote = '로그인하지 못했어요. 다시 시도해 주세요'; return fresh(); });
+      .then(function (s) { putSess(s); sso.fresh = true; }, function () { authNote = '로그인하지 못했어요. 다시 시도해 주세요'; });
   })();
+  var authReady = pkce.then(function () { return ssoReady; });
   function login(p, q) {
     if (p !== 'kakao' && p !== 'google') return;
     var a = new Uint8Array(48); crypto.getRandomValues(a);
@@ -120,6 +163,7 @@
     var s = getSess();
     putSess(null);
     if (s && s.access_token) sbPost('/auth/v1/logout?scope=local', {}, s.access_token).catch(function () {});
+    if (sso.on) { sso.cur = null; ssoSend({ sso: 'logout' }); }   // musc.kr 에서도 함께 로그아웃돼요
     return Promise.resolve(null);
   }
   // 탈퇴: 내 사진(프로필 · 게시판 · 증빙)을 지우고 → 계정을 지워요 (UNITED 연결은 DB가 끊어요)
@@ -133,7 +177,7 @@
           return list.length ? fetch(SB + '/storage/v1/object/' + b, { method: 'DELETE', headers: { apikey: SBKEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: list }) }).catch(function () {}) : null;
         }));
       }).then(function () { return sbPost('/rest/v1/rpc/account_withdraw', {}, t); })
-        .then(function (r) { putSess(null); return r; });
+        .then(function (r) { logout(); return r; });
     });
   }
   // 앱(UNITED)에 로그인 표 건네기: 처음 말을 건 앱 화면에만, 그 주소로만 보내요
